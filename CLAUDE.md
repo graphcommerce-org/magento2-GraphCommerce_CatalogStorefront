@@ -665,7 +665,10 @@ image URLs come from the feed row (`Model/DataExporter/Provider/ImageUrls`).
   by default) before `Delivery` purges the cache tags, so no request between
   the purge and the refresh puts the old document into the page cache. A write
   to a staged index does not wait; the rebuild purges the catalog tags after
-  the promote.
+  the promote. A resolver plugin on a field with a cache identity (`categories`,
+  `categoryList`, `Product.categories`, `attributesList`) has sortOrder 30, so
+  core's GraphQL cache plugin (10) reads the cache tags from its result; a
+  response without cache tags is not cacheable.
 - Nothing derived from catalog data is held across requests. What a request
   needs beyond the documents it fetches per request:
   `Model/Read/AttributeDocuments` and `RatingDocuments` (the store view's
