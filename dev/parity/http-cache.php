@@ -68,11 +68,9 @@ $request = static function (string $query, ?string $mode) use ($endpoint, $store
 
     return [$headers, $response];
 };
-// The built-in page cache sends no-store to the client and the policy Magento set in
-// X-Magento-Cache-Control (developer mode).
-$policy = static fn(array $headers): string => $headers['x-magento-cache-control'] ?? $headers['cache-control'] ?? '';
-$cacheable = static fn(array $headers): bool => !str_contains($policy($headers), 'no-store')
-    && str_contains($policy($headers), 'public');
+// Magento sends X-Magento-Tags with a cacheable response only; the built-in page cache sends
+// no-store to the client for every response.
+$cacheable = static fn(array $headers): bool => isset($headers['x-magento-tags']);
 
 $queries = [
     'products' => '{products(filter:{sku:{eq:' . json_encode($sku) . '}}){items{sku}}}',
@@ -87,7 +85,7 @@ foreach ($queries as $name => $query) {
                 throw new RuntimeException("$label: expected catalog items.");
             }
             if ($cacheable($headers) !== ($mode === null)) {
-                throw new RuntimeException("$label: unexpected cache policy ({$policy($headers)}): " . json_encode($headers));
+                throw new RuntimeException("$label: unexpected cache policy: " . json_encode($headers));
             }
             if ($mode === null && $attempt === 2 && ($headers['x-magento-cache-debug'] ?? 'HIT') !== 'HIT') {
                 throw new RuntimeException("$label: the repeated request missed the page cache.");
