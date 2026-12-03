@@ -233,7 +233,10 @@ jobs:
           bin/magento catalog-storefront:rebuild
       - name: HTTP cache gate
         working-directory: ${{ steps.magento.outputs.path }}
-        run: php ${{ github.workspace }}/dev/parity/http-cache.php http://127.0.0.1:8080/graphql
+        run: |
+          bin/magento cache:status
+          bin/magento config:show system/full_page_cache/caching_application || true
+          php ${{ github.workspace }}/dev/parity/http-cache.php http://127.0.0.1:8080/graphql
       - name: Parity gate
         working-directory: ${{ steps.magento.outputs.path }}
         run: bin/magento catalog-storefront:parity http://127.0.0.1:8080/graphql --dump=parity-dump/guest

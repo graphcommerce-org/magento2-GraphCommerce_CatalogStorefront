@@ -87,7 +87,7 @@ foreach ($queries as $name => $query) {
                 throw new RuntimeException("$label: expected catalog items.");
             }
             if ($cacheable($headers) !== ($mode === null)) {
-                throw new RuntimeException("$label: unexpected cache policy ({$policy($headers)}).");
+                throw new RuntimeException("$label: unexpected cache policy ({$policy($headers)}): " . json_encode($headers));
             }
             if ($mode === null && $attempt === 2 && ($headers['x-magento-cache-debug'] ?? 'HIT') !== 'HIT') {
                 throw new RuntimeException("$label: the repeated request missed the page cache.");
