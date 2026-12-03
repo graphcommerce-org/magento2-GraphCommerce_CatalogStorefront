@@ -50,10 +50,10 @@ jobs:
         env:
           COMPOSER_MIRROR_PATH_REPOS: 1
         run: |
-          # The newest exporter commit that holds InventoryDataExporter, which CatalogStorefrontInventory
-          # requires; the 103.5.x packages on repo.magento.com hold it too.
+          # The newest exporter commit that holds InventoryDataExporter and ProductReviewDataExporter,
+          # which this package requires; the 103.5.x packages on repo.magento.com hold them too.
           git init -q ${{ github.workspace }}/_cde
-          git -C ${{ github.workspace }}/_cde fetch -q --depth 1 https://github.com/mage-os/mageos-commerce-data-export.git b3cc72b94bbf587be14f7c8a645595c6808ce4ce
+          git -C ${{ github.workspace }}/_cde fetch -q --depth 1 https://github.com/mage-os/mageos-commerce-data-export.git a301ea0821b4a6bf7a6feea8d9266ae1308b0aaf
           git -C ${{ github.workspace }}/_cde checkout -q FETCH_HEAD
           composer config repositories.cde path '${{ github.workspace }}/_cde/*'
           git clone --depth 1 https://github.com/graphcommerce-org/magento2-GraphCommerce_GraphQlCatalog.git ${{ github.workspace }}/_graphql_catalog
@@ -119,10 +119,10 @@ jobs:
         env:
           COMPOSER_MIRROR_PATH_REPOS: 1
         run: |
-          # The newest exporter commit that holds InventoryDataExporter, which CatalogStorefrontInventory
-          # requires; the 103.5.x packages on repo.magento.com hold it too.
+          # The newest exporter commit that holds InventoryDataExporter and ProductReviewDataExporter,
+          # which this package requires; the 103.5.x packages on repo.magento.com hold them too.
           git init -q ${{ github.workspace }}/_cde
-          git -C ${{ github.workspace }}/_cde fetch -q --depth 1 https://github.com/mage-os/mageos-commerce-data-export.git b3cc72b94bbf587be14f7c8a645595c6808ce4ce
+          git -C ${{ github.workspace }}/_cde fetch -q --depth 1 https://github.com/mage-os/mageos-commerce-data-export.git a301ea0821b4a6bf7a6feea8d9266ae1308b0aaf
           git -C ${{ github.workspace }}/_cde checkout -q FETCH_HEAD
           composer config repositories.cde path '${{ github.workspace }}/_cde/*'
           git clone --depth 1 https://github.com/graphcommerce-org/magento2-GraphCommerce_GraphQlCatalog.git ${{ github.workspace }}/_graphql_catalog
