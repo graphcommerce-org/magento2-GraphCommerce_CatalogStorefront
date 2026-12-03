@@ -660,9 +660,12 @@ image URLs come from the feed row (`Model/DataExporter/Provider/ImageUrls`).
   1000-field mapping limit and their writes fail. Wildcard `_source` filters
   are very slow: never.
 - A listing page costs two OpenSearch round trips on the document path: the
-  core product search, then the multi-search above. Writes are visible to the
-  aggregation after the index refresh (one second by default); the fetch by id
-  is immediate.
+  core product search, then the multi-search above. A write to an index that
+  serves the reads waits for the index refresh (`refresh: wait_for`, one second
+  by default) before `Delivery` purges the cache tags, so no request between
+  the purge and the refresh puts the old document into the page cache. A write
+  to a staged index does not wait; the rebuild purges the catalog tags after
+  the promote.
 - Nothing derived from catalog data is held across requests. What a request
   needs beyond the documents it fetches per request:
   `Model/Read/AttributeDocuments` and `RatingDocuments` (the store view's

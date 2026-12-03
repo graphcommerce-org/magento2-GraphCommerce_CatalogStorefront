@@ -6,6 +6,9 @@
     <type name="Magento\CatalogDataExporter\Model\Provider\Product\MediaGallery">
         <plugin name="graphcommerce_catalog_storefront_gallery_image_urls" type="GraphCommerce\CatalogStorefront\Model\DataExporter\Provider\ImageUrls"/>
     </type>
+    <type name="Magento\CatalogDataExporter\Model\Provider\Product\MediaGallery\DefaultFormatter">
+        <plugin name="graphcommerce_catalog_storefront_media_gallery_label" type="GraphCommerce\CatalogStorefront\Plugin\DataExporter\MediaGalleryLabel"/>
+    </type>
 
     <type name="Magento\Framework\Console\CommandListInterface">
         <arguments>

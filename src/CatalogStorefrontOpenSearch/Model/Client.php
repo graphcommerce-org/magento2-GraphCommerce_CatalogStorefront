@@ -205,14 +205,14 @@ class Client
      *
      * @param array<int|string, array> $documents by id
      */
-    public function upsert(string $index, array $documents): void
+    public function upsert(string $index, array $documents, bool $visible): void
     {
         $body = [];
         foreach ($documents as $id => $document) {
             $body[] = ['update' => ['_index' => $index, '_id' => (string)$id, 'retry_on_conflict' => 3]];
             $body[] = ['doc' => ['id' => $id] + $document, 'doc_as_upsert' => true];
         }
-        $this->bulk($body);
+        $this->bulk($body, $visible);
     }
 
     /**
@@ -223,7 +223,7 @@ class Client
      *
      * @param array<int|string, array<string, array{add?: int[], remove?: int[]}>> $changes by id and list key
      */
-    public function updateLists(string $index, array $changes): void
+    public function updateLists(string $index, array $changes, bool $visible): void
     {
         $body = [];
         foreach ($changes as $id => $byKey) {
@@ -240,22 +240,25 @@ class Client
             ];
         }
         if ($body) {
-            $this->bulk($body);
+            $this->bulk($body, $visible);
         }
     }
 
-    public function delete(string $index, array $ids): void
+    public function delete(string $index, array $ids, bool $visible): void
     {
         $body = [];
         foreach ($ids as $id) {
             $body[] = ['delete' => ['_index' => $index, '_id' => (string)$id]];
         }
-        $this->bulk($body);
+        $this->bulk($body, $visible);
     }
 
-    private function bulk(array $body): void
+    /**
+     * @param bool $visible wait until a refresh makes the writes searchable
+     */
+    private function bulk(array $body, bool $visible): void
     {
-        $result = $this->client()->bulk(['body' => $body, 'refresh' => false]);
+        $result = $this->client()->bulk(['body' => $body, 'refresh' => $visible ? 'wait_for' : false]);
         if (empty($result['errors'])) {
             return;
         }
