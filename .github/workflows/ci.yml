@@ -178,9 +178,10 @@ jobs:
       - name: Fixtures of the query set
         working-directory: ${{ steps.magento.outputs.path }}
         run: |
-          # Two factor auth refuses an admin token; the fixtures post through the REST API. The
-          # modules whose host module is not installed here stay off, as a shop without it keeps them.
-          bin/magento module:disable Magento_TwoFactorAuth GraphCommerce_CatalogStorefrontProfiler \
+          # Two factor auth, and the passkey login that depends on it, refuse an admin token; the
+          # fixtures post through the REST API. The modules whose host module is not installed here
+          # stay off, as a shop without it keeps them.
+          bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth GraphCommerce_CatalogStorefrontProfiler \
             GraphCommerce_CatalogStorefrontExplorer GraphCommerce_CatalogStorefrontWorker
           # Developer mode answers an exception in the GraphQL response. The all-fields query passes
           # the complexity limit only with the override a shop sets for a product page.
