@@ -19,6 +19,8 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 use Magento\GraphQl\Model\Query\ContextExtensionInterface;
 use Magento\GraphQl\Model\Query\ContextInterface;
 use Magento\Store\Api\Data\StoreInterface;
+use Magento\Eav\Api\Data\AttributeInterface;
+use Magento\Eav\Api\Data\AttributeInterfaceFactory;
 use PHPUnit\Framework\TestCase;
 
 class AttributesListFromDocumentsTest extends TestCase
@@ -68,7 +70,20 @@ class AttributesListFromDocumentsTest extends TestCase
         $enums = $this->createMock(EnumLookup::class);
         $enums->method('getEnumValueFromField')->willReturnCallback(static fn(string $enum, string $value) => strtoupper($value));
 
-        return new AttributesListFromDocuments($this->documents, new AttributeMetadata($enums), $this->mode, $this->strict);
+        return new AttributesListFromDocuments($this->documents, new AttributeMetadata($enums), $this->mode, $this->strict, $this->attributeFactory());
+    }
+
+    private function attributeFactory(): AttributeInterfaceFactory
+    {
+        $factory = $this->createStub(AttributeInterfaceFactory::class);
+        $factory->method('create')->willReturnCallback(function (array $arguments): AttributeInterface {
+            $attribute = $this->createStub(AttributeInterface::class);
+            $attribute->method('getAttributeId')->willReturn($arguments['data']['attribute_id']);
+
+            return $attribute;
+        });
+
+        return $factory;
     }
 
     private function resolve(AttributesListFromDocuments $plugin, array $args, callable $core): array
@@ -95,6 +110,7 @@ class AttributesListFromDocumentsTest extends TestCase
         self::assertSame(['color'], array_column($result['items'], 'code'));
         $color = $result['items'][0];
         self::assertSame(93, $color['id']);
+        self::assertSame(93, $color['attribute']->getAttributeId());
         self::assertSame('Colour', $color['label']);
         self::assertSame(3, $color['sort_order']);
         self::assertSame('SELECT', $color['frontend_input']);
@@ -138,7 +154,7 @@ class AttributesListFromDocumentsTest extends TestCase
 
         $mode = $this->createMock(Mode::class);
         $mode->method('documents')->willReturn(false);
-        $plugin = new AttributesListFromDocuments($this->documents, new AttributeMetadata($this->createMock(EnumLookup::class)), $mode, $this->strict);
+        $plugin = new AttributesListFromDocuments($this->documents, new AttributeMetadata($this->createMock(EnumLookup::class)), $mode, $this->strict, $this->attributeFactory());
         self::assertSame(['core'], $this->resolve($plugin, ['entityType' => 'CATALOG_PRODUCT', 'filters' => []], $core)['items']);
     }
 
