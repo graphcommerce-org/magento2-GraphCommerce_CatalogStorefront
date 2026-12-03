@@ -9,8 +9,12 @@ use GraphCommerce\CatalogStorefront\Model\Feeds;
 use GraphCommerce\CatalogStorefrontApi\Document\RebuildSeederInterface;
 use GraphCommerce\CatalogStorefrontApi\Storage\MetadataDocumentStorageInterface;
 use GraphCommerce\CatalogStorefrontApi\Storage\ProductDocumentStorageInterface;
+use Magento\Framework\App\CacheInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\App\State;
+use Magento\Framework\Event\ManagerInterface;
+use Magento\Framework\Indexer\CacheContext;
+use Magento\Framework\Indexer\CacheContextFactory;
 use Magento\Framework\Indexer\IndexerRegistry;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -19,7 +23,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 class RebuildTest extends TestCase
 {
-    /** @var string[] every seed and promote, in order */
+    /** @var string[] every seed, promote and purge, in order */
     private array $calls = [];
 
     private function command(): Rebuild
@@ -43,6 +47,15 @@ class RebuildTest extends TestCase
             $this->calls[] = "seed $storeViewCode";
         });
 
+        $cacheContextFactory = $this->createStub(CacheContextFactory::class);
+        $cacheContextFactory->method('create')->willReturnCallback(static fn(): CacheContext => new CacheContext());
+        $cache = $this->createStub(CacheInterface::class);
+        $cache->method('clean')->willReturnCallback(function (array $tags): bool {
+            $this->calls[] = 'purge ' . implode(' ', $tags);
+
+            return true;
+        });
+
         return new Rebuild(
             $this->createStub(ProductDocumentStorageInterface::class),
             $metadata,
@@ -52,6 +65,9 @@ class RebuildTest extends TestCase
             $this->createStub(State::class),
             $feeds,
             $this->createStub(Scopes::class),
+            $cacheContextFactory,
+            $this->createStub(ManagerInterface::class),
+            $cache,
             [],
             ['review' => ['marker' => $seeder]]
         );
@@ -61,13 +77,13 @@ class RebuildTest extends TestCase
     {
         (new CommandTester($this->command()))->execute(['entities' => ['review'], '--promote' => true]);
 
-        $this->assertSame(['seed default', 'promote review default', 'seed second', 'promote review second'], $this->calls);
+        $this->assertSame(['seed default', 'promote review default', 'seed second', 'promote review second', 'purge cat_p cat_c EAV_ATTRIBUTE'], $this->calls);
     }
 
-    public function testAnEntityWithoutSeedersIsPromotedAsItIs(): void
+    public function testAnEntityWithoutSeedersIsPromotedAsItIsAndTheCatalogCacheIsPurged(): void
     {
         (new CommandTester($this->command()))->execute(['entities' => ['rating'], '--promote' => true]);
 
-        $this->assertSame(['promote rating default', 'promote rating second'], $this->calls);
+        $this->assertSame(['promote rating default', 'promote rating second', 'purge cat_p cat_c EAV_ATTRIBUTE'], $this->calls);
     }
 }

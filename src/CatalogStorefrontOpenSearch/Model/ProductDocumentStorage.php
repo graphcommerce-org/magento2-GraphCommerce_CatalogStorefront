@@ -28,14 +28,14 @@ class ProductDocumentStorage implements ProductDocumentStorageInterface
     public function upsert(string $storeViewCode, array $documents): void
     {
         if ($documents) {
-            $this->client->upsert($this->index->ensure(self::ENTITY, $storeViewCode), $documents);
+            $this->client->upsert($this->index->ensure(self::ENTITY, $storeViewCode), $documents, $this->index->live(self::ENTITY, $storeViewCode));
         }
     }
 
     public function delete(string $storeViewCode, array $ids): void
     {
         if ($ids) {
-            $this->client->delete($this->index->ensure(self::ENTITY, $storeViewCode), $ids);
+            $this->client->delete($this->index->ensure(self::ENTITY, $storeViewCode), $ids, $this->index->live(self::ENTITY, $storeViewCode));
         }
     }
 
@@ -52,7 +52,7 @@ class ProductDocumentStorage implements ProductDocumentStorageInterface
     public function updateLists(string $storeViewCode, array $changes): void
     {
         if ($changes) {
-            $this->client->updateLists($this->index->ensure(self::ENTITY, $storeViewCode), $changes);
+            $this->client->updateLists($this->index->ensure(self::ENTITY, $storeViewCode), $changes, $this->index->live(self::ENTITY, $storeViewCode));
         }
     }
 

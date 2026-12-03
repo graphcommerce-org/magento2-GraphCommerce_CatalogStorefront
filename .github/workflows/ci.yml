@@ -50,7 +50,11 @@ jobs:
         env:
           COMPOSER_MIRROR_PATH_REPOS: 1
         run: |
-          git clone --depth 1 https://github.com/mage-os/mageos-commerce-data-export.git ${{ github.workspace }}/_cde
+          # The newest exporter commit that holds InventoryDataExporter and ProductReviewDataExporter,
+          # which this package requires; the 103.5.x packages on repo.magento.com hold them too.
+          git init -q ${{ github.workspace }}/_cde
+          git -C ${{ github.workspace }}/_cde fetch -q --depth 1 https://github.com/mage-os/mageos-commerce-data-export.git a301ea0821b4a6bf7a6feea8d9266ae1308b0aaf
+          git -C ${{ github.workspace }}/_cde checkout -q FETCH_HEAD
           composer config repositories.cde path '${{ github.workspace }}/_cde/*'
           git clone --depth 1 https://github.com/graphcommerce-org/magento2-GraphCommerce_GraphQlCatalog.git ${{ github.workspace }}/_graphql_catalog
           composer config repositories.graphql-catalog path '${{ github.workspace }}/_graphql_catalog'
@@ -115,7 +119,11 @@ jobs:
         env:
           COMPOSER_MIRROR_PATH_REPOS: 1
         run: |
-          git clone --depth 1 https://github.com/mage-os/mageos-commerce-data-export.git ${{ github.workspace }}/_cde
+          # The newest exporter commit that holds InventoryDataExporter and ProductReviewDataExporter,
+          # which this package requires; the 103.5.x packages on repo.magento.com hold them too.
+          git init -q ${{ github.workspace }}/_cde
+          git -C ${{ github.workspace }}/_cde fetch -q --depth 1 https://github.com/mage-os/mageos-commerce-data-export.git a301ea0821b4a6bf7a6feea8d9266ae1308b0aaf
+          git -C ${{ github.workspace }}/_cde checkout -q FETCH_HEAD
           composer config repositories.cde path '${{ github.workspace }}/_cde/*'
           git clone --depth 1 https://github.com/graphcommerce-org/magento2-GraphCommerce_GraphQlCatalog.git ${{ github.workspace }}/_graphql_catalog
           composer config repositories.graphql-catalog path '${{ github.workspace }}/_graphql_catalog'
@@ -170,9 +178,10 @@ jobs:
       - name: Fixtures of the query set
         working-directory: ${{ steps.magento.outputs.path }}
         run: |
-          # Two factor auth refuses an admin token; the fixtures post through the REST API. The
-          # modules whose host module is not installed here stay off, as a shop without it keeps them.
-          bin/magento module:disable Magento_TwoFactorAuth GraphCommerce_CatalogStorefrontProfiler \
+          # Two factor auth, and the passkey login that depends on it, refuse an admin token; the
+          # fixtures post through the REST API. The modules whose host module is not installed here
+          # stay off, as a shop without it keeps them.
+          bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth GraphCommerce_CatalogStorefrontProfiler \
             GraphCommerce_CatalogStorefrontExplorer GraphCommerce_CatalogStorefrontWorker
           # Developer mode answers an exception in the GraphQL response. The all-fields query passes
           # the complexity limit only with the override a shop sets for a product page.

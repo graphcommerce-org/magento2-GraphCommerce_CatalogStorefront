@@ -7,6 +7,7 @@ use GraphCommerce\CatalogStorefront\Model\Mode;
 use GraphCommerce\CatalogStorefront\Model\Read\AttributeDocuments;
 use GraphCommerce\CatalogStorefront\Model\Strict;
 use GraphCommerce\CatalogStorefrontGraphQl\Model\AttributeMetadata;
+use Magento\Eav\Api\Data\AttributeInterfaceFactory;
 use Magento\EavGraphQl\Model\Resolver\AttributesList;
 use Magento\Framework\GraphQl\Config\Element\Field;
 use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
@@ -14,7 +15,8 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 /**
  * The product attributes list from the attribute documents of the store view: one read of the
  * index instead of the attribute repository with its label join and an option load per select
- * attribute. Core serves other entity types.
+ * attribute. Core serves other entity types. Each item carries an attribute model with the id
+ * and code under `attribute`, as core's items do, from which the cache identity reads the tags.
  */
 class AttributesListFromDocuments
 {
@@ -25,6 +27,7 @@ class AttributesListFromDocuments
         private readonly AttributeMetadata $attributeMetadata,
         private readonly Mode $mode,
         private readonly Strict $strict,
+        private readonly AttributeInterfaceFactory $attributeFactory,
     ) {
     }
 
@@ -62,7 +65,12 @@ class AttributesListFromDocuments
                     continue 2;
                 }
             }
-            $items[] = $this->attributeMetadata->fromDocument($document);
+            $item = $this->attributeMetadata->fromDocument($document);
+            $item['attribute'] = $this->attributeFactory->create(['data' => [
+                'attribute_id' => $item['id'],
+                'attribute_code' => $item['code'],
+            ]]);
+            $items[] = $item;
         }
         usort($items, static fn(array $a, array $b) => (int)$a['id'] <=> (int)$b['id']);
 

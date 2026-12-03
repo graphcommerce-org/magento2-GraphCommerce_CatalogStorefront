@@ -47,6 +47,7 @@ class IndexTest extends TestCase
 
         self::assertSame('cs_product_default_write', $index->ensure('product', 'default'));
         self::assertSame('cs_product_default_write', $index->ensure('product', 'default'));
+        self::assertTrue($index->live('product', 'default'));
     }
 
     public function testWritesToAnIndexCreatedBeforeTheAliases(): void
@@ -55,7 +56,26 @@ class IndexTest extends TestCase
         $client->method('indexExists')->willReturnMap([['cs_product_default_write', false], ['cs_product_default', true]]);
         $client->expects(self::never())->method('createIndex');
 
-        self::assertSame('cs_product_default', $this->index($client)->ensure('product', 'default'));
+        $index = $this->index($client);
+
+        self::assertSame('cs_product_default', $index->ensure('product', 'default'));
+        self::assertTrue($index->live('product', 'default'));
+    }
+
+    public function testAWriteAliasIsLiveWhileItTargetsTheIndexOfTheReads(): void
+    {
+        $client = $this->createStub(Client::class);
+        $client->method('indexName')->willReturn('cs_product_default');
+        $client->method('indexExists')->willReturn(true);
+        $client->method('aliasTargets')->willReturnMap([
+            ['cs_product_default_write', ['cs_product_default_new']],
+            ['cs_product_default', ['cs_product_default_old']],
+        ]);
+        $index = new Index($client, new EntityMappings([]));
+
+        self::assertFalse($index->live('product', 'default'));
+        $index->promote('product', 'default');
+        self::assertTrue($index->live('product', 'default'));
     }
 
     public function testStagingMovesTheWriteAliasAndDropsAnAbandonedStage(): void
@@ -76,6 +96,7 @@ class IndexTest extends TestCase
 
         $index->stage('product', 'default');
         self::assertSame('cs_product_default_write', $index->ensure('product', 'default'));
+        self::assertFalse($index->live('product', 'default'));
     }
 
     public function testPromotingMovesTheReadAliasAndDeletesTheOldIndex(): void
