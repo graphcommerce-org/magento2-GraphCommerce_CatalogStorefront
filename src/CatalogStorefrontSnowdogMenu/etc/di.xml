@@ -82,9 +82,10 @@
         </arguments>
     </type>
 
-    <!-- The menu block caches its output with the menu's tag, and the admin save purges that tag before
-         the feed exports the menu, so the write purges it again. A category node's tag is cat_c_p, which
-         the categories feed purges for the count a node reads. -->
+    <!-- The admin save purges the menu's tag before the feed exports the menu, so the write purges again.
+         It purges the bare tag, which every menu block puts on its page: a page that rendered while the
+         menu had no document carries the menu tag with an empty id, which the tag with the menu id misses.
+         A category node's tag is cat_c_p, which the categories feed purges for the count a node reads. -->
     <type name="GraphCommerce\CatalogStorefront\Model\Document\Delivery">
         <arguments>
             <argument name="writers" xsi:type="array">
@@ -94,9 +95,7 @@
             </argument>
             <argument name="identities" xsi:type="array">
                 <item name="snowdogMenus" xsi:type="array">
-                    <item name="snowdog_menu_menu" xsi:type="array">
-                        <item name="menuId" xsi:type="string">menuId</item>
-                    </item>
+                    <item name="snowdog_menu_menu" xsi:type="array"/>
                 </item>
                 <item name="categories" xsi:type="array">
                     <item name="cat_c_p" xsi:type="array">

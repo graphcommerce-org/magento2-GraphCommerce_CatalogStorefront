@@ -26,11 +26,13 @@ use Psr\Log\LoggerInterface;
  * exporter's retry bookkeeping.
  *
  * Every write is logged at debug level with its row count and duration, so
- * an export's time splits between the exporter and the store. After a write, the cache tags of the entities the batch touched (di.xml
- * `identities`: feed name to cache tag to row keys) are purged the way an
- * indexer purges them: the response and resolver caches and the page cache
- * hold nothing built from the documents the batch replaced. The product
- * save purges the same tags at once, when the document is still the old one.
+ * an export's time splits between the exporter and the store. After a write,
+ * the cache tags of the entities the batch touched (di.xml `identities`: feed
+ * name to cache tag to row keys) are purged the way an indexer purges them:
+ * the response and resolver caches and the page cache hold nothing built from
+ * the documents the batch replaced. A tag without row keys is purged as it is,
+ * for a page that names no entity of the feed. The product save purges the
+ * same tags at once, when the document is still the old one.
  */
 class Delivery implements ExportFeedInterface
 {
@@ -39,7 +41,7 @@ class Delivery implements ExportFeedInterface
 
     /**
      * @param array<string, FeedWriterInterface[]> $writers by feed name, then by writer name
-     * @param array<string, array<string, string[]>> $identities feed name to cache tag to row keys
+     * @param array<string, array<string, string[]>> $identities feed name to cache tag to row keys, none for the tag itself
      * @param array<string, string> $flags writer name to the configuration path that enables it
      */
     public function __construct(
@@ -89,6 +91,10 @@ class Delivery implements ExportFeedInterface
         if ($written && isset($this->identities[$feed])) {
             $context = $this->cacheContextFactory->create();
             foreach ($this->identities[$feed] as $tag => $keys) {
+                if ($keys === []) {
+                    $context->registerTags([$tag]);
+                    continue;
+                }
                 $ids = [];
                 foreach ($data as $row) {
                     foreach ($keys as $key) {
