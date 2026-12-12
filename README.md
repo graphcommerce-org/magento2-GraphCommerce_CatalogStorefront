@@ -460,7 +460,7 @@ its registration:
 
 The writer name is a family: `flags` gives the family a configuration path, and the
 delivery skips it while that path is off. `identities` names the cache tags and the row
-keys the batch purges after the write.
+keys the batch purges after the write; a tag without row keys is purged as it is.
 
 [docs/feed-writer.md](docs/feed-writer.md) holds the full path from a MySQL write to a
 document: the feeds, their providers, the change tracking and every writer with its index.

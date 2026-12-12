@@ -26,12 +26,14 @@ class DeliveryTest extends TestCase
     /**
      * @param FeedWriterInterface[] $writers
      * @param string[] $off the configuration paths that answer false
+     * @param array<string, array<string, string[]>> $identities
      */
     private function delivery(
         array $writers,
         ManagerInterface $events,
         CacheInterface $cache,
         array $off = [],
+        array $identities = ['products' => ['cat_p' => ['productId', 'parentId']]],
     ): Delivery {
         $scopeConfig = $this->createMock(ScopeConfigInterface::class);
         $scopeConfig->method('isSetFlag')->willReturnCallback(
@@ -54,7 +56,7 @@ class DeliveryTest extends TestCase
             $events,
             $cache,
             ['products' => $writers],
-            ['products' => ['cat_p' => ['productId', 'parentId']]],
+            $identities,
             ['documents' => self::DOCUMENTS_FLAG, 'source' => self::SOURCE_FLAG],
         );
     }
@@ -82,6 +84,28 @@ class DeliveryTest extends TestCase
         $cache->expects(self::once())->method('clean')->with(['cat_p_7', 'cat_p_9', 'cat_p_8']);
 
         $this->delivery(['documents' => $writer], $events, $cache)->export($rows, $this->metadata('products'));
+        self::assertSame(200, $this->statusCode);
+    }
+
+    public function testATagWithoutRowKeysIsPurgedAsItIs(): void
+    {
+        $rows = [['productId' => 7, 'storeViewCode' => 'default']];
+        $events = $this->createMock(ManagerInterface::class);
+        $events->expects(self::once())->method('dispatch')->with(
+            'clean_cache_by_tags',
+            self::callback(static fn(array $data) => $data['object']->getIdentities() === ['cat_p_7', 'menu'])
+        );
+        $cache = $this->createMock(CacheInterface::class);
+        $cache->expects(self::once())->method('clean')->with(['cat_p_7', 'menu']);
+
+        $this->delivery(
+            ['documents' => $this->createMock(FeedWriterInterface::class)],
+            $events,
+            $cache,
+            [],
+            ['products' => ['cat_p' => ['productId'], 'menu' => []]],
+        )->export($rows, $this->metadata('products'));
+
         self::assertSame(200, $this->statusCode);
     }
 

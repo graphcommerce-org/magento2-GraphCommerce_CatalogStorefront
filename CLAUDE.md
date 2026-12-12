@@ -344,6 +344,8 @@ passes.
   those documents, the url rewrite documents, the category documents and the product documents,
   under the ProductFrontend mode, so a menu renders without SQL. A product node's price is the price
   its listing card advertises, not the price index's minimal price core's Snowdog reads.
+  A feed write purges the bare tag `snowdog_menu_menu`, which every menu block puts on its page:
+  a page that rendered while a menu had no document carries the menu tag with an empty id.
   `registration.php` registers the module only where Snowdog_Menu's code is installed.
 - `CatalogStorefrontElasticsuite`: the `elasticsuite` engine registered with
   core's client resolver on core's own client factory, with
@@ -491,8 +493,9 @@ image URLs come from the feed row (`Model/DataExporter/Provider/ImageUrls`).
 
 - Write: `Model/Document/Delivery` hands each feed batch to the writers of its
   feed (`Model/Document/Writer/*`, di.xml `writers`) and then purges the cache tags
-  of the products and categories the batch touched (di.xml `identities`, the
-  `clean_cache_by_tags` event plus the app cache, as an indexer does), so the
+  of the products and categories the batch touched (di.xml `identities`, a tag
+  without row keys as it is, the `clean_cache_by_tags` event plus the app cache,
+  as an indexer does), so the
   page, response and resolver caches hold nothing built from the replaced
   documents; together they build one document per store view
   (products = base: the feed row without the slices the writer's `NOT_STORED`
