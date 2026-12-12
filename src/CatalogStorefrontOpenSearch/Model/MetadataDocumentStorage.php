@@ -25,14 +25,14 @@ class MetadataDocumentStorage implements MetadataDocumentStorageInterface
     public function upsert(string $entity, string $storeViewCode, array $documents): void
     {
         if ($documents) {
-            $this->client->upsert($this->index->ensure($entity, $storeViewCode), $documents);
+            $this->client->upsert($this->index->ensure($entity, $storeViewCode), $documents, $this->index->live($entity, $storeViewCode));
         }
     }
 
     public function delete(string $entity, string $storeViewCode, array $ids): void
     {
         if ($ids) {
-            $this->client->delete($this->index->ensure($entity, $storeViewCode), $ids);
+            $this->client->delete($this->index->ensure($entity, $storeViewCode), $ids, $this->index->live($entity, $storeViewCode));
         }
     }
 

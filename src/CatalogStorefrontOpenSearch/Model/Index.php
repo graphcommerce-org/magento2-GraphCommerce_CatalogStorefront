@@ -15,7 +15,9 @@ use GraphCommerce\CatalogStorefrontApi\Storage\EntityMappings;
  * fill it while the reads keep the current one, and promotes it when the
  * feeds are through: the read alias moves in one step and the old index is
  * deleted. An index created before the aliases, named as the read alias,
- * keeps taking the writes until a rebuild replaces it.
+ * keeps taking the writes until a rebuild replaces it. A write to the index
+ * the reads use waits for the refresh that makes it searchable, so a cache
+ * purge after the write is never followed by a read of the old document.
  */
 class Index
 {
@@ -23,6 +25,9 @@ class Index
 
     /** @var array<string, string> the write target per read name */
     private array $ensured = [];
+
+    /** @var array<string, bool> per read name, whether the write target serves the reads */
+    private array $live = [];
 
     public function __construct(
         private readonly Client $client,
@@ -40,15 +45,28 @@ class Index
             $write = $name . self::WRITE;
             if ($this->client->indexExists($write)) {
                 $this->ensured[$name] = $write;
+                $this->live[$name] = $this->client->aliasTargets($write) === $this->client->aliasTargets($name);
             } elseif ($this->client->indexExists($name)) {
                 $this->ensured[$name] = $name;
+                $this->live[$name] = true;
             } else {
                 $this->client->createIndex($this->fresh($name), $this->mapping($this->mappings->fields($entity)), [$name, $write]);
                 $this->ensured[$name] = $write;
+                $this->live[$name] = true;
             }
         }
 
         return $this->ensured[$name];
+    }
+
+    /**
+     * Whether a write through `ensure()` lands in the index the reads use.
+     */
+    public function live(string $entity, string $storeViewCode): bool
+    {
+        $this->ensure($entity, $storeViewCode);
+
+        return $this->live[$this->client->indexName($entity, $storeViewCode)];
     }
 
     /**
@@ -67,6 +85,7 @@ class Index
             $this->client->deleteIndex($abandoned);
         }
         $this->ensured[$name] = $write;
+        $this->live[$name] = false;
     }
 
     /**
@@ -88,6 +107,8 @@ class Index
         foreach (array_diff($reads, [$target]) as $old) {
             $this->client->deleteIndex($old);
         }
+        $this->ensured[$name] = $name . self::WRITE;
+        $this->live[$name] = true;
     }
 
     private function fresh(string $name): string

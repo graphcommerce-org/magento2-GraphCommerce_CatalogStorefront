@@ -44,20 +44,22 @@
     <type name="Magento\RelatedProductGraphQl\Model\Resolver\Batch\AbstractLikedProducts">
         <plugin name="graphcommerce_catalog_storefront_linked_products" type="GraphCommerce\CatalogStorefrontGraphQl\Plugin\Resolver\LinkedProductsFromDocuments"/>
     </type>
+    <!-- sortOrder 30: core's GraphQL cache plugin (sortOrder 10) reads the cache tags of a
+         field with a cache identity from the result of the document plugin. -->
     <type name="Magento\CatalogGraphQl\Model\Resolver\Categories">
-        <plugin name="graphcommerce_catalog_storefront_categories" type="GraphCommerce\CatalogStorefrontGraphQl\Plugin\Resolver\CategoriesFromDocuments"/>
+        <plugin name="graphcommerce_catalog_storefront_categories" type="GraphCommerce\CatalogStorefrontGraphQl\Plugin\Resolver\CategoriesFromDocuments" sortOrder="30"/>
     </type>
     <type name="Magento\CatalogGraphQl\Model\Resolver\CategoriesQuery">
-        <plugin name="graphcommerce_catalog_storefront_category_list" type="GraphCommerce\CatalogStorefrontGraphQl\Plugin\Resolver\CategoryListFromDocuments"/>
+        <plugin name="graphcommerce_catalog_storefront_category_list" type="GraphCommerce\CatalogStorefrontGraphQl\Plugin\Resolver\CategoryListFromDocuments" sortOrder="30"/>
     </type>
     <type name="Magento\CatalogGraphQl\Model\Resolver\CategoryList">
-        <plugin name="graphcommerce_catalog_storefront_category_list" type="GraphCommerce\CatalogStorefrontGraphQl\Plugin\Resolver\CategoryListFromDocuments"/>
+        <plugin name="graphcommerce_catalog_storefront_category_list" type="GraphCommerce\CatalogStorefrontGraphQl\Plugin\Resolver\CategoryListFromDocuments" sortOrder="30"/>
     </type>
     <type name="Magento\CatalogGraphQl\Model\Resolver\Product\ProductCustomAttributes">
         <plugin name="graphcommerce_catalog_storefront_custom_attributes" type="GraphCommerce\CatalogStorefrontGraphQl\Plugin\Resolver\CustomAttributesFromDocument"/>
     </type>
     <type name="Magento\EavGraphQl\Model\Resolver\AttributesList">
-        <plugin name="graphcommerce_catalog_storefront_attributes_list" type="GraphCommerce\CatalogStorefrontGraphQl\Plugin\Resolver\AttributesListFromDocuments"/>
+        <plugin name="graphcommerce_catalog_storefront_attributes_list" type="GraphCommerce\CatalogStorefrontGraphQl\Plugin\Resolver\AttributesListFromDocuments" sortOrder="30"/>
     </type>
     <type name="GraphCommerce\GraphQlCatalog\Model\Resolver\Attribute">
         <plugin name="graphcommerce_catalog_storefront_attribute" type="GraphCommerce\CatalogStorefrontGraphQl\Plugin\Resolver\AttributeFromDocuments"/>

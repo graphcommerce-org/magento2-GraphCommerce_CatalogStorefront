@@ -9,10 +9,16 @@ use GraphCommerce\CatalogStorefrontApi\Document\RebuildSeederInterface;
 use GraphCommerce\CatalogStorefrontApi\Storage\MetadataDocumentStorageInterface;
 use GraphCommerce\CatalogStorefrontApi\Storage\ProductDocumentStorageInterface;
 use Magento\Backend\App\Area\FrontNameResolver;
+use Magento\Catalog\Model\Category;
+use Magento\Catalog\Model\Product;
 use Magento\DataExporter\Model\Indexer\FeedIndexMetadata;
+use Magento\Eav\Model\Entity\Attribute;
+use Magento\Framework\App\CacheInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\App\State;
+use Magento\Framework\Event\ManagerInterface;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Indexer\CacheContextFactory;
 use Magento\Framework\Indexer\IndexerRegistry;
 use Magento\Store\Model\StoreManagerInterface;
 use Symfony\Component\Console\Command\Command;
@@ -36,7 +42,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * promotes what the feeds filled since, when the export finished by another
  * road (a reindex that pulled the feeds along as dependencies). Before an
  * entity's indices are promoted, its seeders (di.xml `seeders`) write what
- * the documents must hold even where the feeds exported no row.
+ * the documents must hold even where the feeds exported no row. After the
+ * promote, the catalog cache tags are purged, as a full reindex purges them.
  */
 class Rebuild extends Command
 {
@@ -53,6 +60,9 @@ class Rebuild extends Command
         private readonly State $appState,
         private readonly Feeds $feeds,
         private readonly Scopes $scopes,
+        private readonly CacheContextFactory $cacheContextFactory,
+        private readonly ManagerInterface $eventManager,
+        private readonly CacheInterface $cache,
         private readonly array $scopeFeeds = [],
         /** @var array<string, RebuildSeederInterface[]> by entity */
         private readonly array $seeders = [],
@@ -158,5 +168,9 @@ class Rebuild extends Command
             }
             $output->writeln(sprintf('The fresh %s documents serve the reads', $entity));
         }
+        $context = $this->cacheContextFactory->create();
+        $context->registerTags([Product::CACHE_TAG, Category::CACHE_TAG, Attribute::CACHE_TAG]);
+        $this->eventManager->dispatch('clean_cache_by_tags', ['object' => $context]);
+        $this->cache->clean($context->getIdentities());
     }
 }

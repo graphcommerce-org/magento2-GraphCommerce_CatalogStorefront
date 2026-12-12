@@ -46,14 +46,14 @@ class ClientProfiler
         return $this->measure('msearch', $indices, count($searches), array_column($searches, 1), fn() => $proceed($searches));
     }
 
-    public function aroundUpsert(Client $subject, callable $proceed, string $index, array $documents): void
+    public function aroundUpsert(Client $subject, callable $proceed, string $index, array $documents, bool $visible): void
     {
-        $this->measure('bulk:upsert', $index, count($documents), null, fn() => $proceed($index, $documents));
+        $this->measure('bulk:upsert', $index, count($documents), null, fn() => $proceed($index, $documents, $visible));
     }
 
-    public function aroundDelete(Client $subject, callable $proceed, string $index, array $ids): void
+    public function aroundDelete(Client $subject, callable $proceed, string $index, array $ids, bool $visible): void
     {
-        $this->measure('bulk:delete', $index, count($ids), null, fn() => $proceed($index, $ids));
+        $this->measure('bulk:delete', $index, count($ids), null, fn() => $proceed($index, $ids, $visible));
     }
 
     public function aroundIndexExists(Client $subject, callable $proceed, string $index): bool

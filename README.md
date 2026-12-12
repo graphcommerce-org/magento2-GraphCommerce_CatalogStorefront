@@ -150,17 +150,20 @@ guest, prices excluding tax, median over the wire, no page cache, on the large p
 
 ### HTTP response caching
 
-[`QueryUncacheable`](src/CatalogStorefrontGraphQl/Plugin/Cache/QueryUncacheable.php) disables
-HTTP response caching for document-mode and keyed GraphQL requests. Their responses use
-`Cache-Control: no-store, no-cache, must-revalidate, max-age=0`. Public core responses retain
-Magento's cache policy. Clear stored HTTP responses on deployment:
+Document responses take Magento's cache policy, as core responses do. The page cache id
+holds the path of the request, so a document response and a core response never share an
+entry.
 
-```sh
-bin/magento cache:clean full_page
-```
+1. A feed write waits for the index refresh, then
+   [`Delivery`](src/CatalogStorefront/Model/Document/Delivery.php) purges the cache tags of
+   the products and categories in the batch. The next request reads the new document.
+2. `catalog-storefront:rebuild` purges `cat_p`, `cat_c` and `EAV_ATTRIBUTE` after it promotes
+   the fresh indices.
+3. [`KeyedQueryUncacheable`](src/CatalogStorefrontGraphQl/Plugin/Cache/KeyedQueryUncacheable.php)
+   sends `Cache-Control: no-store` for every request with the storefront key.
 
-[`Delivery`](src/CatalogStorefront/Model/Document/Delivery.php) purges product and category
-cache tags after each feed write.
+[dev/parity/http-cache.php](dev/parity/http-cache.php) changes a price through the scheduled
+feed view and checks that the next public GET returns the new price.
 
 ### What this package does
 
