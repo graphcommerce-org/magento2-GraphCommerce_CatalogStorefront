@@ -28,15 +28,15 @@ class SwatchRendererUncached
     public function afterSetProduct(Configurable $subject, $result, Product $product)
     {
         if (is_array($product->getData(ProductDocumentsInterface::DOCUMENT_KEY))) {
-            if (!$this->silenced->contains($subject)) {
+            if (!$this->silenced->offsetExists($subject)) {
                 $this->silenced[$subject] = $subject->hasData('cache_lifetime')
                     ? [$subject->getData('cache_lifetime')]
                     : [];
                 $subject->setData('cache_lifetime', false);
             }
-        } elseif ($this->silenced->contains($subject)) {
+        } elseif ($this->silenced->offsetExists($subject)) {
             $own = $this->silenced[$subject];
-            $this->silenced->detach($subject);
+            $this->silenced->offsetUnset($subject);
             $own === [] ? $subject->unsetData('cache_lifetime') : $subject->setData('cache_lifetime', $own[0]);
         }
 

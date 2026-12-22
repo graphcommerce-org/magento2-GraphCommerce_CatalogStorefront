@@ -23,11 +23,11 @@ class UserTokenValidateMemo implements ResetAfterRequestInterface
 
     public function aroundValidate(CompositeUserTokenValidator $subject, \Closure $proceed, UserToken $token): void
     {
-        if ($this->validated->contains($token)) {
+        if ($this->validated->offsetExists($token)) {
             return;
         }
         $proceed($token);
-        $this->validated->attach($token);
+        $this->validated->offsetSet($token);
     }
 
     public function _resetState(): void

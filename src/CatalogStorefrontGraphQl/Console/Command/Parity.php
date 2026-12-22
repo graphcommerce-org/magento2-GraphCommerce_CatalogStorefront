@@ -744,10 +744,11 @@ class Parity extends Command
             'follow_location' => 0,
             'timeout' => 120,
         ], 'ssl' => ['verify_peer' => $this->verifyPeer, 'verify_peer_name' => $this->verifyPeer]]);
+        http_clear_last_response_headers();
         $body = @file_get_contents($endpoint, false, $context);
 
         $status = 0;
-        foreach ($http_response_header ?? [] as $header) {
+        foreach (http_get_last_response_headers() ?? [] as $header) {
             if (preg_match('#^HTTP/\S+ (\d{3})#', $header, $match)) {
                 $status = (int)$match[1];
             }

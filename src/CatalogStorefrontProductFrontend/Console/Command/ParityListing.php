@@ -310,10 +310,11 @@ class ParityListing extends Command
             'timeout' => 120,
         ], 'ssl' => ['verify_peer' => false, 'verify_peer_name' => false]]);
 
+        http_clear_last_response_headers();
         $body = @file_get_contents($url, false, $context);
         $status = 0;
         $location = '';
-        foreach ($http_response_header ?? [] as $line) {
+        foreach (http_get_last_response_headers() ?? [] as $line) {
             if (preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $matches)) {
                 $status = (int)$matches[1];
                 $location = '';
