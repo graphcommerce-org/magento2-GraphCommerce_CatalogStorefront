@@ -26,15 +26,19 @@ use Psr\Log\LoggerInterface;
 class ListingHydrationTest extends TestCase
 {
     #[DataProvider('collections')]
-    public function testPagingAndCategoryPositionsFollowTheCollection(string $type, bool $category): void
-    {
+    public function testPagingAndCategoryPositionsFollowTheCollection(
+        string $type,
+        bool $category,
+        int|false $ownPageSize,
+        bool $limited
+    ): void {
         $rows = [['entity_id' => 42, 'cat_index_position' => 30], ['entity_id' => 43, 'cat_index_position' => 20]];
         $connection = $this->createStub(AdapterInterface::class);
         $connection->method('fetchAll')->willReturn($rows);
         $select = $this->createMock(Select::class);
-        $select->expects($type === SearchCollection::class ? self::never() : self::once())
-            ->method('limitPage')->with(2, 2);
+        $select->expects($limited ? self::once() : self::never())->method('limitPage')->with(2, 2);
         $collection = $this->createMock($type);
+        (new \ReflectionProperty(Collection::class, '_pageSize'))->setValue($collection, $ownPageSize);
         $collection->method('getFlag')->willReturnMap([[CollectionFlag::FLAG, true], ['has_category_filter', $category]]);
         $collection->method('getStoreId')->willReturn(1);
         $collection->method('getPageSize')->willReturn(2);
@@ -83,9 +87,10 @@ class ListingHydrationTest extends TestCase
 
     public static function collections(): iterable
     {
-        yield 'native category search' => [SearchCollection::class, true];
-        yield 'native text search' => [SearchCollection::class, false];
-        yield 'product collection' => [Collection::class, false];
+        yield 'native category search' => [SearchCollection::class, true, 2, false];
+        yield 'native text search' => [SearchCollection::class, false, 2, false];
+        yield 'product collection' => [Collection::class, false, 2, true];
+        yield 'collection that its search engine pages' => [Collection::class, false, false, false];
     }
 
     #[DataProvider('failures')]

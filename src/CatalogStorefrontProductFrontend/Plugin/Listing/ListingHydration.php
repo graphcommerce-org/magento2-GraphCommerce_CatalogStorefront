@@ -113,15 +113,19 @@ class ListingHydration
      * Preserves the core product order and price index columns.
      * Native fulltext search already selects the current page of product IDs.
      *
+     * The page limit follows the `_pageSize` property, as in core's `_loadEntities()`. A collection
+     * whose search engine selects the page clears that property, but its `getPageSize()` still
+     * returns the size. A limit on such a select has no rows from page 2.
+     *
      * @return array<int, array>
      */
     private function selectRows(Collection $subject): array
     {
         $select = clone $subject->getSelect();
 
-        $pageSize = $subject->getPageSize();
+        $pageSize = (fn (): int => (int)$this->_pageSize)->call($subject);
         if ($pageSize && !($subject instanceof SearchCollection)) {
-            $select->limitPage((int)$subject->getCurPage(), (int)$pageSize);
+            $select->limitPage((int)$subject->getCurPage(), $pageSize);
         }
 
         $rows = [];
